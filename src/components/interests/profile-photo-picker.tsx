@@ -1,6 +1,6 @@
 import { SymbolView } from 'expo-symbols';
 import * as ImagePicker from 'expo-image-picker';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Keyboard, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,6 +13,7 @@ import { prepareProfilePhoto } from '@/utils/prepare-profile-photo';
 import type { ProfileAvatar } from '@/utils/profile-avatar';
 
 import { Avatar } from './avatar';
+import { ColorStory } from './color-story';
 import { MoodText } from './mood-text';
 
 type Props = {
@@ -26,9 +27,11 @@ export function ProfilePhotoPicker({ value, onChange, disabled, onBusyChange }: 
   const { collection } = useAccount();
   const insets = useSafeAreaInsets();
   const pendingCamera = useRef<boolean | null>(null);
+  const storyScroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const { t } = useLanguage();
   const [busy, setBusy] = useState(false);
   const [optionsVisible, setOptionsVisible] = useState(false);
+  const [showColors, setShowColors] = useState(false);
   const [error, setError] = useState<TranslationKey | null>(null);
   const [settingsNeeded, setSettingsNeeded] = useState(false);
   const selecting = useRef(false);
@@ -97,7 +100,7 @@ export function ProfilePhotoPicker({ value, onChange, disabled, onBusyChange }: 
       <View style={styles.preview}>
         <Pressable accessibilityRole="button" accessibilityLabel={t('profile.editPhoto')}
           accessibilityState={{ expanded: optionsVisible, disabled: blocked }} disabled={blocked}
-          onPress={() => { Keyboard.dismiss(); setOptionsVisible((visible) => !visible); }}
+          onPress={() => { Keyboard.dismiss(); setShowColors(false); setOptionsVisible((visible) => !visible); }}
           style={({ pressed }) => [(blocked || pressed) && styles.dimmed]}>
           <Avatar size={112} interests={collection.items} photoUri={value.mode === 'photo' ? value.uri : undefined} />
           <View pointerEvents="none" style={styles.pencil}>
@@ -114,7 +117,12 @@ export function ProfilePhotoPicker({ value, onChange, disabled, onBusyChange }: 
           <View accessibilityViewIsModal style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
             <View style={styles.handle} />
             <MoodText variant="label" style={styles.title}>{t('profile.editPhoto')}</MoodText>
-            <ScrollView bounces={false} contentContainerStyle={styles.sheetContent}>
+            <ScrollView ref={storyScroll} key={showColors ? 'colors' : 'options'} bounces={false} contentContainerStyle={styles.sheetContent}>
+              {showColors ? <ColorStory items={collection.items} disabled={blocked}
+                onBack={() => setShowColors(false)}
+                onStepChange={() => storyScroll.current?.scrollTo({ y: 0, animated: false })}
+                onUse={() => { onChange({ mode: 'colors' }); setOptionsVisible(false); setError(null); setSettingsNeeded(false); }}
+              /> : <>
               <Pressable accessibilityRole="button" disabled={blocked} onPress={() => choosePhoto(true)}
                 style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
                 <SymbolView aria-hidden name={{ ios: 'camera', android: 'photo_camera', web: 'photo_camera' }} size={24} tintColor={colors.ink} />
@@ -127,7 +135,7 @@ export function ProfilePhotoPicker({ value, onChange, disabled, onBusyChange }: 
               </Pressable>
               <Pressable accessibilityRole="button" disabled={blocked}
                 accessibilityState={{ selected: value.mode === 'colors', disabled: blocked }}
-                onPress={() => { onChange({ mode: 'colors' }); setOptionsVisible(false); setError(null); setSettingsNeeded(false); }}
+                onPress={() => setShowColors(true)}
                 style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
                 <SymbolView aria-hidden name={{ ios: 'paintpalette', android: 'palette', web: 'palette' }} size={24} tintColor={colors.ink} />
                 <View style={styles.colorText}>
@@ -140,6 +148,7 @@ export function ProfilePhotoPicker({ value, onChange, disabled, onBusyChange }: 
                 style={({ pressed }) => [styles.cancel, pressed && styles.pressed]}>
                 <MoodText variant="item">{t('profile.cancel')}</MoodText>
               </Pressable>
+              </>}
             </ScrollView>
           </View>
         </View>
