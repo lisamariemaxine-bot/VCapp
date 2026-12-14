@@ -1,0 +1,4 @@
+[functions.spotify]
+# The handler verifies the bearer token with Supabase Auth before calling Spotify.
+# Supports projects using new JWT signing keys as well as legacy keys.
+verify_jwt = false
