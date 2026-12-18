@@ -57,7 +57,7 @@ export const CATEGORIES: CategoryInfo[] = [
     label: { en: 'Music', nl: 'muziek' },
     role: { en: 'artist', nl: 'artiest' },
     shape: 'circle',
-    searchHint: { en: 'Search for an album or artist', nl: 'zoek een album of artiest' },
+    searchHint: { en: 'Search for a track or artist', nl: 'zoek een nummer of artiest' },
     emptyText: { en: 'No music yet. Add an album with +.', nl: 'Nog geen muziek. Voeg een album toe met +.' },
   },
   {

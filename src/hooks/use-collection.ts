@@ -48,6 +48,7 @@ export function useCollection(userId: string) {
 
   // Newest first, and never the same item twice.
   function add({ id, category, title, name, artwork, url, musicMood }: Interest, comment: string, rating: number) {
+    if (category !== 'muziek') return;
     const reason = comment.trim();
     if (!reason) throw new Error('A comment is required to add an item to the profile.');
     if (!isRating(rating)) throw new Error('A rating of 1 to 5 stars is required.');
@@ -85,7 +86,7 @@ export function useCollection(userId: string) {
   }
 
   const problem: 'load' | 'save' | null = loadFailed ? 'load' : saveFailed ? 'save' : null;
-  return { items, loaded, problem, add, addReply, remove, setMusicMood };
+  return { items: items.filter((item) => item.category === 'muziek'), loaded, problem, add, addReply, remove, setMusicMood };
 }
 
 // Saved data is plain text, so check every entry before trusting it.

@@ -1,17 +1,18 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { CATEGORIES, type Category, type Interest } from '@/constants/categories';
-import { bookArt, colors, filmArt, musicArt, radius, shadow } from '@/constants/moodboard';
+import { type Interest } from '@/constants/categories';
+import { colors } from '@/constants/moodboard';
 import { profileOf, useAccount } from '@/hooks/use-account';
 import { useLanguage } from '@/hooks/use-language';
 import { describePassion } from '@/utils/passion';
+import { avatarGradient } from '@/utils/avatar-gradient';
 
 import { Avatar } from './avatar';
+import { ColorFlow } from './color-flow';
 import { PeopleSheet } from './people';
 import { MoodPage, PageHeader, usePageLayout } from './mood-page';
-import { ColorFlow } from './color-flow';
 import { MoodText } from './mood-text';
 import { PostCard } from './post-card';
 import { GridToggle, MediaGrid, PostWindow } from './post-media';
@@ -24,14 +25,16 @@ export function ProfileScreen() {
   const profile = profileOf(user);
   const { language, t } = useLanguage();
   const { wide, columnWidth } = usePageLayout();
-  const [mediaOnly, setMediaOnly] = useState(false);
+  const { width: screenWidth } = useWindowDimensions();
+  const [mediaOnly, setMediaOnly] = useState(true);
   const [openId, setOpenId] = useState<string | null>(null);
   // Looked up fresh every render, so a new comment shows up in the open window right away.
   const openItem = collection.items.find((item) => item.id === openId) ?? null;
   const author = { id: user.id, name: profile.fullName ?? profile.email ?? '?' };
-  const counts: Record<Category, number> = { muziek: 0, boeken: 0, films: 0 };
-  for (const item of collection.items) counts[item.category] += 1;
   const total = collection.items.length;
+  const musicBanner = avatarGradient(collection.items.filter((item) => item.category === 'muziek'));
+  const avatarSize = wide ? 128 : 96;
+  const avatarOverlap = avatarSize / 2 + 4;
 
   return (
     <MoodPage
@@ -64,25 +67,43 @@ export function ProfileScreen() {
       <PageHeader
         compactText
         beforeTitle={
-          <View style={styles.profileSummary}>
-            <Pressable accessibilityRole="button" accessibilityLabel={t('profile.changePhoto')}
-              onPress={() => router.push('/profiel-bewerken')}>
-              <Avatar size={wide ? 128 : 96} interests={collection.items} photoUri={avatar.value.mode === 'photo' ? avatar.value.uri : undefined} />
-            </Pressable>
-            <View style={styles.follows}>
-              <FollowCount
-                count={friends.followers.length}
-                label={t(friends.followers.length === 1 ? 'profile.follower' : 'profile.followers')}
-                onPress={() => setPeopleList('followers')}
+          <View>
+            <View style={[styles.banner, {
+              height: wide ? 210 : 160,
+              width: screenWidth,
+              marginHorizontal: -(screenWidth - columnWidth) / 2,
+            }]}>
+              <ColorFlow
+                paper={musicBanner.backgroundColor}
+                aura={musicBanner.backgroundImage}
+                flow={[]}
+                borderRadius={0}
+                animateBase
+                motionScale={0.6}
+                speed={9}
               />
-              <FollowCount
-                count={friends.following.length}
-                label={t('profile.following')}
-                onPress={() => setPeopleList('following')}
-              />
-              <View style={styles.follow}>
-                <MoodText variant="body">{collection.loaded ? total : '–'}</MoodText>
-                <MoodText variant="small" tone="soft">{t('profile.postCount')}</MoodText>
+            </View>
+            <View style={[styles.profileSummary, { marginTop: -avatarOverlap }]}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('profile.changePhoto')}
+                style={styles.profilePhoto}
+                onPress={() => router.push('/profiel-bewerken')}>
+                <Avatar size={avatarSize} interests={collection.items} photoUri={avatar.value.mode === 'photo' ? avatar.value.uri : undefined} />
+              </Pressable>
+              <View style={[styles.follows, { paddingTop: avatarOverlap + 8 }]}>
+                <FollowCount
+                  count={friends.followers.length}
+                  label={t(friends.followers.length === 1 ? 'profile.follower' : 'profile.followers')}
+                  onPress={() => setPeopleList('followers')}
+                />
+                <FollowCount
+                  count={friends.following.length}
+                  label={t('profile.following')}
+                  onPress={() => setPeopleList('following')}
+                />
+                <View style={styles.follow}>
+                  <MoodText variant="body">{collection.loaded ? total : '–'}</MoodText>
+                  <MoodText variant="small" tone="soft">{t('profile.postCount')}</MoodText>
+                </View>
               </View>
             </View>
           </View>
@@ -107,25 +128,15 @@ export function ProfileScreen() {
         <MoodText variant="caption">{t('profile.edit')}</MoodText>
       </Pressable>
 
-      <View style={styles.stats}>
-        {CATEGORIES.map((category) => (
-          <StatTile
-            key={category.id}
-            label={category.label[language]}
-            count={collection.loaded ? counts[category.id] : null}
-            tall={wide}
-            art={{ muziek: musicArt, boeken: bookArt, films: filmArt }[category.id]}
-            // Different speeds, so the three tiles never flow in step.
-            speed={{ muziek: 4, boeken: 5.4, films: 4.7 }[category.id]}
-            onPress={() => router.push({ pathname: '/zoeken', params: { categorie: category.id } })}
-          />
-        ))}
+      <View style={styles.musicActions}>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/zoeken')} style={styles.editButton}>
+          <MoodText variant="label">{language === 'nl' ? '+ Muziek toevoegen' : '+ Add music'}</MoodText>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/recommended')} style={styles.editButton}>
+          <MoodText variant="label">Recommended ↗</MoodText>
+        </Pressable>
       </View>
-      <MoodText tone="soft">
-        {collection.loaded
-          ? t(total === 1 ? 'profile.totalOne' : 'profile.totalMany', { count: total })
-          : t('collection.loading')}
-      </MoodText>
+      <MoodText variant="display">{language === 'nl' ? 'mijn muziek.' : 'my music.'}</MoodText>
       <View style={styles.posts}>
         <View style={styles.postsHeader}>
           <MoodText variant="heading">{t('profile.posts')}</MoodText>
@@ -170,50 +181,15 @@ function FollowCount({ count, label, onPress }: { count: number; label: string; 
   );
 }
 
-type StatProps = {
-  label: string;
-  count: number | null;
-  tall: boolean;
-  /** The category's gradient artwork; `ink` overrides the count's colour where the gradient is dark. */
-  art: { paper: string; aura: string; flow: readonly string[]; ink?: string };
-  /** Seconds for one sway of the flowing colours. */
-  speed: number;
-  /** Opens the search page in this category. */
-  onPress: () => void;
-};
-
-// The name stays outside the tile: on a phone "films & series" wraps onto two lines.
-function StatTile({ label, count, tall, art, speed, onPress }: StatProps) {
-  const { t } = useLanguage();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={t('profile.searchCategory', { count: count ?? 0, category: label })}
-      style={({ pressed }) => [styles.stat, pressed && styles.statPressed]}>
-      <View style={[styles.tile, tall && styles.tileTall]}>
-        <ColorFlow paper={art.paper} aura={art.aura} flow={art.flow} borderRadius={radius.card - 4} speed={speed} />
-        <MoodText variant="display" style={[styles.tileCount, art.ink ? { color: art.ink } : null]}>
-          {count ?? '–'}
-        </MoodText>
-      </View>
-      <MoodText variant="label">{label}</MoodText>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
-  editButton: { alignSelf: 'flex-start', minHeight: 28, alignItems: 'center', justifyContent: 'center', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: colors.glassStrong, borderWidth: 1, borderColor: colors.line },
-  profileSummary: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  editButton: { alignSelf: 'flex-start', minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 24, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: colors.glassStrong, borderWidth: 1, borderColor: colors.line },
+  banner: { overflow: 'hidden' },
+  profilePhoto: { padding: 4, borderRadius: 999, backgroundColor: colors.paper, flexShrink: 0 },
+  profileSummary: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: 8 },
   follows: { flex: 1, flexDirection: 'row', gap: 8 },
   follow: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 44 },
   followPressed: { opacity: 0.6 },
-  stats: { flexDirection: 'row', gap: 12 },
+  musicActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   postsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
   posts: { alignSelf: 'stretch', gap: 12, marginTop: 4 },
-  stat: { flex: 1, gap: 10 },
-  statPressed: { opacity: 0.85, transform: [{ scale: 0.97 }] },
-  tile: { minHeight: 136, padding: 14, justifyContent: 'flex-end', borderRadius: radius.card - 4, overflow: 'hidden', boxShadow: shadow.soft },
-  tileTall: { minHeight: 180, padding: 20 },
-  tileCount: { lineHeight: 50 },
 });

@@ -17,12 +17,12 @@ export default function AppLayout() {
   const openedForUser = useRef<string | null>(null);
   const userId = session?.user.id;
 
-  // Once per app load/account: a reload always lands on the profile.
+  // Once per app load/account: a reload lands on Recommended.
   // Later tab changes and profile saves must not trigger another redirect.
   useEffect(() => {
     if (!navigationState?.key || !userId || error || openedForUser.current === userId) return;
     openedForUser.current = userId;
-    router.replace('/profiel');
+    router.replace('/recommended');
   }, [navigationState?.key, userId, error]);
 
   if (error) {

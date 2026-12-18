@@ -62,7 +62,7 @@ export function useFriends(userId: string) {
 
   /** Someone's posts, with your own comments added under them. */
   function postsOf(person: Person): Interest[] {
-    return person.posts.map((item) => ({
+    return person.posts.filter((item) => item.category === 'muziek').map((item) => ({
       ...item,
       replies: [...(item.replies ?? []), ...(state.replies[item.id] ?? [])],
     }));

@@ -17,9 +17,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { MusicMood } from '@/constants/music-moods';
 import { suggestMusicMood } from '@/utils/music-gradient';
 
-import { CATEGORY_IDS, categoryInfo, type Category, type Interest } from '@/constants/categories';
+import { categoryInfo, type Interest } from '@/constants/categories';
 import { colors, font, radius, shadow } from '@/constants/moodboard';
-import { normalizeCatalogText, type SearchScope } from '@/data/catalog';
+import { type SearchScope } from '@/data/catalog';
 import { useCatalogSearch } from '@/hooks/use-catalog-search';
 import { useLanguage } from '@/hooks/use-language';
 
@@ -36,6 +36,8 @@ const MAX_VISIBLE = 8;
 const hideBrowserFocusRing = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : null;
 
 type Props = {
+  previewItem?: Interest;
+  onClosePreview?: () => void;
   query: string;
   onChangeQuery: (text: string) => void;
   scope: SearchScope;
@@ -48,14 +50,14 @@ type Props = {
 
 /**
  * Search field with instant results. Selecting a result requires a star rating and a comment before it is posted.
- * With scope 'alles' it searches every category; with one category it only searches that one.
+ * All searches return music. A preview item reuses the rating and review sheet from Recommended.
  */
-export function InterestSearch({ query, onChangeQuery, scope, savedIds, onAdd, inputRef, autoFocus, onSearchFocus }: Props) {
+export function InterestSearch({ query, onChangeQuery, scope, savedIds, onAdd, inputRef, autoFocus, onSearchFocus, previewItem, onClosePreview }: Props) {
   const search = useCatalogSearch(query, scope);
   const insets = useSafeAreaInsets();
   const { language, t } = useLanguage();
   const [focused, setFocused] = useState(false);
-  const [pendingItem, setPendingItem] = useState<Interest | null>(null);
+  const [pendingItem, setPendingItem] = useState<Interest | null>(previewItem ?? null);
   const [comment, setComment] = useState('');
   const [rating, setRating] = useState(0);
   const [musicMood, setMusicMood] = useState<MusicMood | null>(null);
@@ -64,22 +66,6 @@ export function InterestSearch({ query, onChangeQuery, scope, savedIds, onAdd, i
   const hint = scope === 'alles' ? t('search.allHint') : categoryInfo(scope).searchHint[language];
   const shown = search.results.slice(0, MAX_VISIBLE);
   const hiddenCount = search.results.length - shown.length;
-  const typedTitle = query.trim();
-  const customItems: Interest[] = typedTitle
-    ? (scope === 'alles' ? CATEGORY_IDS : [scope])
-        // Music only comes from Spotify: no self-typed titles there.
-        .filter((category) => category !== 'muziek')
-        .map((category) => customItem(typedTitle, category))
-        .filter(
-          (custom) =>
-            !search.results.some(
-              (result) =>
-                result.category === custom.category &&
-                normalizeCatalogText(result.title) === normalizeCatalogText(custom.title),
-            ),
-        )
-    : [];
-
   function selectItem(item: Interest) {
     Keyboard.dismiss();
     setMusicMood(null);
@@ -91,6 +77,7 @@ export function InterestSearch({ query, onChangeQuery, scope, savedIds, onAdd, i
     setPendingItem(null);
     setComment('');
     setRating(0);
+    onClosePreview?.();
   }
 
   function postItem() {
@@ -102,6 +89,7 @@ export function InterestSearch({ query, onChangeQuery, scope, savedIds, onAdd, i
 
   return (
     <View style={styles.wrap}>
+      {!previewItem && <>
       <View style={[styles.field, focused && styles.fieldFocused]}>
         <SearchIcon />
         <TextInput
@@ -164,17 +152,6 @@ export function InterestSearch({ query, onChangeQuery, scope, savedIds, onAdd, i
               </Pressable>
             </View>
           )}
-          {!search.searching &&
-            customItems.map((item, index) => (
-              <ResultRow
-                key={item.id}
-                item={item}
-                saved={savedIds.has(item.id)}
-                divider={shown.length > 0 || index > 0}
-                custom
-                onAdd={selectItem}
-              />
-            ))}
           {hiddenCount > 0 && (
             <MoodText variant="small" tone="soft" style={styles.more}>
               {t('search.more', { count: hiddenCount })}
@@ -183,6 +160,7 @@ export function InterestSearch({ query, onChangeQuery, scope, savedIds, onAdd, i
         </View>
       )}
 
+      </>}
       <Modal
         visible={pendingItem !== null}
         transparent
@@ -308,15 +286,6 @@ function ResultRow({ item, saved, divider, custom = false, onAdd }: RowProps) {
       </View>
     </Pressable>
   );
-}
-
-function customItem(title: string, category: Category): Interest {
-  return {
-    id: `custom:${category}:${normalizeCatalogText(title)}`,
-    category,
-    title,
-    name: '',
-  };
 }
 
 // A magnifying glass drawn with two shapes, so no icon font is needed.

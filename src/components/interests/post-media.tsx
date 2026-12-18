@@ -18,11 +18,10 @@ import { colors, radius, shadow } from '@/constants/moodboard';
 import { useLanguage } from '@/hooks/use-language';
 
 import { CoverArt } from './cover-art';
+import { MusicGrid } from './music-grid';
 import { MoodText } from './mood-text';
 import { PostCard } from './post-card';
 
-const GAP = 14;
-const PADDING = 16;
 
 /** Show the destination view: a bubble for text, a grid for media. */
 export function GridToggle({ active, onPress }: { active: boolean; onPress: () => void }) {
@@ -39,7 +38,7 @@ export function GridToggle({ active, onPress }: { active: boolean; onPress: () =
           aria-hidden
           name={{ ios: 'bubble.left', android: 'chat_bubble_outline', web: 'chat_bubble_outline' }}
           size={21}
-          tintColor="#FFFFFF"
+          tintColor={colors.paper}
         />
       ) : (
         <View aria-hidden style={styles.gridIcon}>
@@ -61,23 +60,7 @@ type GridProps = {
 
 /** Only the physical media: records as circles, books and films as covers. No titles, no text. */
 export function MediaGrid({ items, width, onOpen }: GridProps) {
-  const { t } = useLanguage();
-  const columns = width >= 600 ? 5 : 3;
-  const tile = Math.floor((width - PADDING * 2 - GAP * (columns - 1)) / columns);
-  return (
-    <View style={styles.grid}>
-      {items.map((item) => (
-        <Pressable
-          key={item.id}
-          onPress={() => onOpen(item)}
-          accessibilityRole="button"
-          accessibilityLabel={t('posts.open', { title: item.title })}
-          style={({ pressed }) => [styles.cell, { width: tile }, pressed && styles.pressed]}>
-          <CoverArt category={item.category} title={item.title} artwork={item.artwork} width={tile} />
-        </Pressable>
-      ))}
-    </View>
-  );
+  return <MusicGrid items={items} width={width} onOpen={onOpen} />;
 }
 
 type WindowProps = {
@@ -156,7 +139,7 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    backgroundColor: colors.glassStrong,
     boxShadow: '0px 8px 18px -10px rgba(17, 17, 17, 0.4)',
   },
   toggleActive: {
@@ -179,8 +162,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
-    gap: GAP,
-    padding: PADDING,
+    gap: 12,
+    padding: 0,
     borderRadius: radius.card,
     backgroundColor: colors.glass,
     borderWidth: 1,
@@ -200,7 +183,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'flex-end',
     paddingHorizontal: 12,
-    backgroundColor: 'rgba(228, 228, 225, 0.78)',
+    backgroundColor: 'rgba(0,0,0,0.78)',
   },
   backdropCentered: {
     justifyContent: 'center',

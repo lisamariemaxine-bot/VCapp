@@ -21,8 +21,8 @@ export function MoodText({ variant = 'body', tone = 'ink', oblique = false, styl
 
 const styles = StyleSheet.create({
   base: { fontFamily: font },
-  display: { fontSize: 46, lineHeight: 48, fontWeight: 300, letterSpacing: -1.6 },
-  title: { fontSize: 28, lineHeight: 32, fontWeight: 300, letterSpacing: -0.7 },
+  display: { fontSize: 54, lineHeight: 56, fontWeight: 500, letterSpacing: -3 },
+  title: { fontSize: 32, lineHeight: 36, fontWeight: 400, letterSpacing: -1.2 },
   heading: { fontSize: 20, lineHeight: 24, fontWeight: 600, letterSpacing: -0.3 },
   body: { fontSize: 16, lineHeight: 22, fontWeight: 400 },
   label: { fontSize: 15, lineHeight: 20, fontWeight: 500 },
@@ -35,6 +35,6 @@ const styles = StyleSheet.create({
 const tones = StyleSheet.create({
   ink: { color: colors.ink },
   soft: { color: colors.inkSoft },
-  inverse: { color: '#FFFFFF' },
+  inverse: { color: '#080808' },
   danger: { color: colors.danger },
 });

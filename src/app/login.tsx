@@ -1,23 +1,21 @@
 import { makeRedirectUri } from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
 import { type ComponentRef, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
+import { Avatar } from '@/components/interests/avatar';
+import { MoodPage, PageHeader } from '@/components/interests/mood-page';
+import { MoodText } from '@/components/interests/mood-text';
 import { useLanguage } from '@/hooks/use-language';
-import { useTheme } from '@/hooks/use-theme';
 import { supabase } from '@/utils/supabase';
 import { createSessionFromUrl } from '@/utils/oauth';
-import { colors, font } from '@/constants/moodboard';
+import { colors, font, radius, shadow } from '@/constants/moodboard';
 
 // The web popup returns to this screen and hands its URL to the opening window.
 WebBrowser.maybeCompleteAuthSession();
 
 export default function LoginScreen() {
-  const { t } = useLanguage();
-  const theme = useTheme();
+  const { t, language } = useLanguage();
   const passwordInput = useRef<ComponentRef<typeof TextInput>>(null);
   const submitting = useRef(false);
   const [email, setEmail] = useState('');
@@ -88,63 +86,95 @@ export default function LoginScreen() {
     }
   }
 
-  const inputStyle = [styles.input, { color: theme.text, backgroundColor: theme.backgroundElement, borderColor: theme.textSecondary }];
-
   return (
-    <ThemedView style={styles.fill}>
-      <SafeAreaView style={styles.fill}>
-        <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}>
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : Platform.OS === 'android' ? 'on-drag' : 'none'}
-            contentContainerStyle={styles.content}>
-            <ThemedView style={styles.form}>
-              <ThemedText type="title">{t('login.welcome')}</ThemedText>
-              <ThemedText themeColor="textSecondary">{t('login.subtitle')}</ThemedText>
-              <ThemedText>{t('login.email')}</ThemedText>
-              <TextInput accessibilityLabel={t('login.email')} style={inputStyle} value={email} onChangeText={setEmail}
-                autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email"
-                editable={!pending} returnKeyType="next" onSubmitEditing={() => passwordInput.current?.focus()} />
-              <ThemedText>{t('login.password')}</ThemedText>
-              <TextInput ref={passwordInput} accessibilityLabel={t('login.password')} style={inputStyle} value={password}
-                onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoCorrect={false}
-                autoComplete="current-password" editable={!pending} returnKeyType="go"
-                onSubmitEditing={() => void submit('login')} />
-              {error && <ThemedText accessibilityRole="alert" accessibilityLiveRegion="polite">{error}</ThemedText>}
-              {message && <ThemedText accessibilityLiveRegion="polite">{message}</ThemedText>}
-              <LoginButton title={t(pending === 'login' ? 'login.loggingIn' : 'login.logIn')} disabled={!!pending} onPress={() => void submit('login')} />
-              <LoginButton title={t(pending === 'signup' ? 'login.creatingAccount' : 'login.signUp')} disabled={!!pending} onPress={() => void submit('signup')} />
-              <LoginButton title={t(pending === 'google' ? 'login.signingGoogle' : 'login.continueGoogle')}
-                disabled={!!pending} onPress={() => void continueWithGoogle()} />
-            </ThemedView>
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </SafeAreaView>
-    </ThemedView>
+    <MoodPage tabBar={false}>
+      <View style={styles.content}>
+        <PageHeader
+          eyebrow="VCapp"
+          title={t('login.welcome')}
+          intro={t('login.subtitle')}
+          accessory={<Avatar size={72} interests={[{ category: 'muziek', musicMood: 'love' }, { category: 'muziek', musicMood: 'dreamy' }]} />}
+        />
+        <View style={styles.categories}>
+          {[language === 'nl' ? 'muziek' : 'music', language === 'nl' ? 'ontdekken' : 'discover', language === 'nl' ? 'jouw collectie' : 'your collection'].map((label) => (
+            <View key={label} style={styles.chip}><MoodText variant="caption">{label}</MoodText></View>
+          ))}
+        </View>
+        <View style={styles.form}>
+          <View style={styles.field}>
+            <MoodText variant="label">{t('login.email')}</MoodText>
+            <TextInput accessibilityLabel={t('login.email')} style={styles.input} value={email} onChangeText={setEmail}
+              autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email"
+              selectionColor={colors.ink} editable={!pending} returnKeyType="next"
+              onSubmitEditing={() => passwordInput.current?.focus()} />
+          </View>
+          <View style={styles.field}>
+            <MoodText variant="label">{t('login.password')}</MoodText>
+            <TextInput ref={passwordInput} accessibilityLabel={t('login.password')} style={styles.input} value={password}
+              onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoCorrect={false}
+              selectionColor={colors.ink} autoComplete="current-password" editable={!pending} returnKeyType="go"
+              onSubmitEditing={() => void submit('login')} />
+          </View>
+          {error && <View style={[styles.notice, styles.error]}>
+            <MoodText variant="small" tone="danger" accessibilityRole="alert" accessibilityLiveRegion="polite">{error}</MoodText>
+          </View>}
+          {message && <View style={styles.notice}>
+            <MoodText variant="small" accessibilityLiveRegion="polite">{message}</MoodText>
+          </View>}
+          <LoginButton title={t(pending === 'login' ? 'login.loggingIn' : 'login.logIn')}
+            disabled={!!pending} onPress={() => void submit('login')} />
+          <LoginButton variant="secondary" title={t(pending === 'signup' ? 'login.creatingAccount' : 'login.signUp')}
+            disabled={!!pending} onPress={() => void submit('signup')} />
+          <View style={styles.divider}>
+            <View style={styles.line} />
+            <MoodText variant="caption" tone="soft">{t('login.or')}</MoodText>
+            <View style={styles.line} />
+          </View>
+          <LoginButton variant="secondary" title={t(pending === 'google' ? 'login.signingGoogle' : 'login.continueGoogle')}
+            disabled={!!pending} onPress={() => void continueWithGoogle()} />
+        </View>
+      </View>
+    </MoodPage>
   );
 }
 
-// Like a plain Button, but with its text in Helvetica.
-function LoginButton({ title, disabled, onPress }: { title: string; disabled: boolean; onPress: () => void }) {
+function LoginButton({ title, disabled, onPress, variant = 'primary' }: {
+  title: string;
+  disabled: boolean;
+  onPress: () => void;
+  variant?: 'primary' | 'secondary';
+}) {
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      aria-disabled={disabled}
-      style={({ pressed }) => [styles.button, disabled && styles.buttonDisabled, pressed && styles.buttonPressed]}>
-      <ThemedText type="smallBold" style={styles.buttonText}>{title}</ThemedText>
+      accessibilityState={{ disabled }}
+      style={({ pressed }) => [styles.button, variant === 'secondary' && styles.secondaryButton,
+        disabled && styles.buttonDisabled, pressed && styles.buttonPressed]}>
+      <MoodText variant="label" tone={variant === 'primary' ? 'inverse' : 'ink'} style={styles.buttonText}>{title}</MoodText>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  button: { minHeight: 48, borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20, backgroundColor: colors.ink },
+  content: { width: '100%', maxWidth: 480, alignSelf: 'center', gap: 22, paddingTop: 16 },
+  categories: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.pill, backgroundColor: colors.glass,
+    borderWidth: 1, borderColor: colors.glassEdge },
+  form: { gap: 16, padding: 22, borderRadius: radius.card, backgroundColor: colors.glass,
+    borderWidth: 1, borderColor: colors.glassEdge, boxShadow: shadow.soft },
+  field: { gap: 8 },
+  input: { borderWidth: 1, borderColor: colors.line, borderRadius: 18, padding: 14, minHeight: 52,
+    fontSize: 16, fontFamily: font, color: colors.ink, backgroundColor: colors.glassStrong },
+  button: { minHeight: 52, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center',
+    paddingHorizontal: 18, paddingVertical: 14, backgroundColor: colors.ink },
+  secondaryButton: { backgroundColor: colors.glassStrong, borderWidth: 1, borderColor: colors.line },
   buttonDisabled: { opacity: 0.5 },
-  buttonPressed: { opacity: 0.8 },
-  buttonText: { color: '#FFFFFF', fontSize: 16 },
-  content: { flexGrow: 1, justifyContent: 'center', padding: 24 },
-  form: { width: '100%', maxWidth: 420, alignSelf: 'center', gap: 16 },
-  input: { borderWidth: 1, borderRadius: 12, padding: 14, minHeight: 48, fontSize: 16, fontFamily: font },
+  buttonPressed: { opacity: 0.75 },
+  buttonText: { textAlign: 'center' },
+  divider: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 2 },
+  line: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.line },
+  notice: { padding: 14, borderRadius: 18, backgroundColor: colors.glassStrong },
+  error: { backgroundColor: colors.dangerSoft },
 });

@@ -1,15 +1,16 @@
 import { StatusBar } from 'expo-status-bar';
 import type { ComponentRef, ReactNode, Ref } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Svg, { Circle, Defs, Pattern, Rect } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { aura, colors, orb } from '@/constants/moodboard';
-import { BottomTabInset, MaxContentWidth } from '@/constants/theme';
+import { colors, orb } from '@/constants/moodboard';
+import { MaxContentWidth } from '@/constants/theme';
 
 import { Orb } from './orb';
 import { MoodText } from './mood-text';
 
-const WEB_TOP_SPACE = 104; // room for the floating tab bar at the top of the web version
+const WEB_TOP_SPACE = 28;
 
 /**
  * Page sizes shared by every page: compact on phones, roomier on tablets and desktop.
@@ -30,7 +31,7 @@ export function usePageLayout(tabBar = true) {
     top: web ? webTop : insets.top + 16,
     /** How much of the top of the screen the web tab bar or the status bar covers. */
     covered: web ? webTop - 8 : insets.top + 12,
-    bottom: insets.bottom + (tabBar ? BottomTabInset : 0) + 40,
+    bottom: insets.bottom + (tabBar ? 100 : 0) + 40,
   };
 }
 
@@ -46,13 +47,20 @@ type PageProps = {
   tabBar?: boolean;
 };
 
-/** A page in the moodboard style: soft colour clouds behind one scrolling column. */
+/** A quiet dotted canvas, with the artwork and typography in the foreground. */
 export function MoodPage({ children, overlay, scrollRef, columnRef, extraBottom = 0, tabBar = true }: PageProps) {
   const page = usePageLayout(tabBar);
   return (
     <View style={styles.screen}>
-      <StatusBar style="dark" />
-      <View aria-hidden style={styles.aura} />
+      <StatusBar style="light" />
+      <View aria-hidden pointerEvents="none" style={styles.aura}>
+        <Svg width="100%" height="100%">
+          <Defs><Pattern id="page-dots" width={22} height={22} patternUnits="userSpaceOnUse">
+            <Circle cx={11} cy={11} r={0.7} fill="#FFFFFF" opacity={0.12} />
+          </Pattern></Defs>
+          <Rect width="100%" height="100%" fill="url(#page-dots)" />
+        </Svg>
+      </View>
       <KeyboardAvoidingView
         style={styles.keyboard}
         behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}>
@@ -151,11 +159,10 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.paper,
   },
-  // Fixed colour clouds behind the scrolling content.
+  // One repeating SVG pattern keeps texture inexpensive on every platform.
   aura: {
     ...StyleSheet.absoluteFill,
     backgroundColor: colors.paper,
-    backgroundImage: aura,
     pointerEvents: 'none',
   },
   column: {
@@ -191,12 +198,12 @@ const styles = StyleSheet.create({
   profileBio: { gap: 4 },
   profileName: { fontWeight: '600' },
   titleWide: {
-    fontSize: 76,
-    lineHeight: 78,
-    letterSpacing: -2.6,
+    fontSize: 86,
+    lineHeight: 88,
+    letterSpacing: -4.5,
   },
   accent: {
-    fontStyle: 'italic',
+    fontStyle: 'normal',
   },
   intro: {
     maxWidth: 520,

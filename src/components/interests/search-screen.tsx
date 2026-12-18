@@ -1,15 +1,12 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Keyboard, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
-import { CATEGORY_IDS, type Category } from '@/constants/categories';
-import type { SearchScope } from '@/data/catalog';
 import { useAccount } from '@/hooks/use-account';
 import { useLanguage } from '@/hooks/use-language';
 
-import { CategoryChips } from './category-chips';
 import { InterestSearch } from './interest-search';
-import { Accent, MoodPage, PageHeader, usePageLayout } from './mood-page';
+import { Accent, MoodPage, PageHeader } from './mood-page';
 import { MoodText } from './mood-text';
 import { SymbolButton } from './symbol-button';
 
@@ -20,7 +17,6 @@ import { SymbolButton } from './symbol-button';
 export function SearchScreen() {
   const { collection } = useAccount();
   const { t } = useLanguage();
-  const page = usePageLayout(false);
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -39,14 +35,7 @@ export function SearchScreen() {
     const hidden = Keyboard.addListener('keyboardDidHide', () => setEditing(false));
     return () => { shown.remove(); hidden.remove(); };
   }, []);
-  const { categorie } = useLocalSearchParams<{ categorie?: string }>();
-  const [scope, setScope] = useState<SearchScope>(() =>
-    CATEGORY_IDS.includes(categorie as Category) ? (categorie as Category) : 'alles',
-  );
-
   const savedIds = new Set(collection.items.map((item) => item.id));
-  const counts: Record<Category, number> = { muziek: 0, boeken: 0, films: 0 };
-  for (const item of collection.items) counts[item.category] += 1;
 
   const backButton = (
     <SymbolButton
@@ -86,11 +75,10 @@ export function SearchScreen() {
           onSearchFocus={revealSearch}
           query={query}
           onChangeQuery={setQuery}
-          scope={scope}
+          scope="muziek"
           savedIds={savedIds}
           onAdd={collection.add}
         />
-        <CategoryChips value={scope} counts={counts} onChange={setScope} gutter={page.gutter} />
       </View>
     </MoodPage>
   );

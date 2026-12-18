@@ -13,6 +13,7 @@ import { musicMoodOf } from '@/utils/music-gradient';
 import { MusicMoodPicker } from './music-mood-picker';
 
 import { Avatar } from './avatar';
+import { CoverArt } from './cover-art';
 import { MoodText } from './mood-text';
 import { StarRating } from './star-rating';
 
@@ -77,8 +78,12 @@ export function PostCard({ item, viewerId, onReply, onDelete, author, bare = fal
           </MoodText>
         ) : null}
       </View>
-      <MoodText variant="title">{item.title}</MoodText>
-      {item.name ? (
+      {!bare && <View style={styles.albumHeader}>
+        <CoverArt category="muziek" title={item.title} artwork={item.artwork} width={88} />
+        <View style={styles.albumText}><MoodText variant="title">{item.title}</MoodText><MoodText variant="small" tone="soft">{item.name}</MoodText></View>
+      </View>}
+      {bare && <MoodText variant="title">{item.title}</MoodText>}
+      {bare && item.name ? (
         <MoodText variant="small" tone="soft">
           {info.role[language]} · {item.name}
         </MoodText>
@@ -240,6 +245,8 @@ function formatDateTime(iso: string, language: Language) {
 }
 
 const styles = StyleSheet.create({
+  albumHeader: { flexDirection: 'row', gap: 16, alignItems: 'center', marginVertical: 8 },
+  albumText: { flex: 1, gap: 5 },
   moodControls: { gap: 8 },
   moodEdit: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   post: {

@@ -1,151 +1,46 @@
 import { router } from 'expo-router';
-import { useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
-
-import { CATEGORIES, type Category, type Interest } from '@/constants/categories';
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { colors } from '@/constants/moodboard';
-import type { SearchScope } from '@/data/catalog';
+import { MUSIC_MOODS, type MusicMood } from '@/constants/music-moods';
 import { profileOf, useAccount } from '@/hooks/use-account';
 import { useLanguage } from '@/hooks/use-language';
-
-import { CategoryChips } from './category-chips';
-import { CollectionCard } from './collection-card';
-import { InterestDetail } from './interest-detail';
-import { InterestGrid, TILE_GAP } from './interest-grid';
+import { musicMoodOf } from '@/utils/music-gradient';
+import { MusicGrid } from './music-grid';
 import { SearchLauncher } from './interest-search';
-import { Accent, MoodPage, PageHeader, usePageLayout } from './mood-page';
+import { MoodPage, PageHeader, usePageLayout } from './mood-page';
 import { MoodText } from './mood-text';
+import { PostWindow } from './post-media';
+import { SymbolButton } from './symbol-button';
 
-/** The interests tab: a button to the search page, category switcher, and one collection card per category. */
 export function InterestsScreen() {
   const { user, collection } = useAccount();
-  const { firstName } = profileOf(user);
-  const { t } = useLanguage();
-  // 'alles' shows the three collection cards; a category shows that card plus everything in it.
-  const [view, setView] = useState<SearchScope>('alles');
-  const [selected, setSelected] = useState<Interest | null>(null);
-  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  const columnRef = useRef<ComponentRef<typeof View>>(null);
-  const cardsRef = useRef<ComponentRef<typeof View>>(null);
-  const page = usePageLayout();
-
-  const cardPadding = page.wide ? 28 : 16;
-  const innerWidth = page.columnWidth - cardPadding * 2;
-  const tileWidth = tileSize(innerWidth, page.wide ? 132 : 92);
-
-  const counts: Record<Category, number> = { muziek: 0, boeken: 0, films: 0 };
-  for (const item of collection.items) counts[item.category] += 1;
-  const total = collection.items.length;
-  const sections = view === 'alles' ? CATEGORIES : CATEGORIES.filter((category) => category.id === view);
-
-  function changeView(next: SearchScope) {
-    setView(next);
-  }
-
-  // Every search, from the big field or a card's +, happens on its own page.
-  function openSearch(category?: Category) {
-    router.push(category ? { pathname: '/zoeken', params: { categorie: category } } : '/zoeken');
-  }
-
-  // The … button: show everything in that category, starting at its card.
-  function showAll(category: Category) {
-    changeView(category);
-    const cards = cardsRef.current;
-    const column = columnRef.current;
-    if (!cards || !column) return;
-    cards.measureLayout(column, (_left, top) => {
-      scrollRef.current?.scrollTo({ y: scrollTarget(top, page.top, page.covered), animated: true });
-    });
-  }
-
-  function removeItem(item: Interest) {
-    collection.remove(item.id);
-    setSelected(null);
-  }
-
-  return (
-    <MoodPage
-      scrollRef={scrollRef}
-      columnRef={columnRef}
-      overlay={<InterestDetail item={selected} onClose={() => setSelected(null)} onRemove={removeItem} />}>
-      <PageHeader
-        eyebrow={firstName ? t('interests.greeting', { name: firstName }) : t('interests.eyebrow')}
-        title={
-          <>
-            {t('interests.titleTop')}{'\n'}
-            <Accent>{t('interests.titleAccent')}</Accent>
-          </>
-        }
-        intro={
-          total === 0
-            ? t('interests.emptyIntro')
-            : t(total === 1 ? 'interests.countOne' : 'interests.countMany', { count: total })
-        }
-      />
-
-      <CategoryChips value={view} counts={counts} onChange={changeView} gutter={page.gutter} />
-
-      {/* Opens the separate search page, which looks through every category at once. */}
-      <SearchLauncher onPress={() => openSearch()} />
-
-      {collection.problem && (
-        <View style={styles.notice} accessibilityRole="alert">
-          <MoodText variant="small">
-            {t(collection.problem === 'load' ? 'collection.loadError' : 'collection.saveError')}
-          </MoodText>
-        </View>
-      )}
-
-      {collection.loaded ? (
-        <View ref={cardsRef} style={styles.cards}>
-          {sections.map((category) => {
-            const items = collection.items.filter((item) => item.category === category.id);
-            return (
-              <View key={category.id} style={styles.cards}>
-                <CollectionCard
-                  category={category}
-                  items={items}
-                  width={innerWidth}
-                  padding={cardPadding}
-                  onSearch={() => openSearch(category.id)}
-                  onOpen={setSelected}
-                  onShowAll={view === 'alles' ? () => showAll(category.id) : undefined}
-                />
-                {view !== 'alles' && items.length > 0 && (
-                  <InterestGrid items={items} tileWidth={tileWidth} padding={cardPadding} onOpen={setSelected} />
-                )}
-              </View>
-            );
-          })}
-        </View>
-      ) : (
-        <ActivityIndicator color={colors.ink} accessibilityLabel={t('collection.loading')} style={styles.loader} />
-      )}
-    </MoodPage>
-  );
+  const { language, t } = useLanguage();
+  const nl = language === 'nl';
+  const { columnWidth } = usePageLayout();
+  const [filter, setFilter] = useState<'all' | 'favorites' | MusicMood>('all');
+  const [openId, setOpenId] = useState<string | null>(null);
+  const items = collection.items.filter((item) => filter === 'all' || (filter === 'favorites' ? (item.rating ?? 0) >= 4 : musicMoodOf(item) === filter));
+  const moods = [...new Set(collection.items.map(musicMoodOf))];
+  const author = { id: user.id, name: profileOf(user).fullName ?? '?' };
+  return <MoodPage overlay={<PostWindow item={collection.items.find((item) => item.id === openId) ?? null} viewerId={user.id}
+    onClose={() => setOpenId(null)} onReply={(item, text) => collection.addReply(item.id, author, text)}
+    onDelete={(item) => { setOpenId(null); collection.remove(item.id); }} onChangeMood={(item, mood) => collection.setMusicMood(item.id, mood)} />}>
+    <PageHeader eyebrow={nl ? 'Jouw collectie' : 'Your collection'} title={nl ? 'muziek.' : 'library.'}
+      intro={`${collection.items.length} ${nl ? 'nummers. Helemaal jouw smaak.' : 'tracks. Entirely your taste.'}`}
+      accessory={<SymbolButton icon={{ ios: 'plus', android: 'add', web: 'add' }} label={nl ? 'Muziek toevoegen' : 'Add music'} onPress={() => router.push('/zoeken')} />} />
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
+      {([{ id: 'all', label: nl ? 'Alles' : 'All' }, { id: 'favorites', label: nl ? 'Favorieten' : 'Favorites' }, ...moods.map((id) => ({ id, label: MUSIC_MOODS[id].label[language] }))] as const).map(({ id, label }) => <Pressable key={id} accessibilityRole="button" accessibilityState={{ selected: filter === id }} onPress={() => setFilter(id as typeof filter)} style={[styles.pill, filter === id && styles.active]}>
+        <MoodText variant="small" tone={filter === id ? 'inverse' : 'ink'}>{label}</MoodText>
+      </Pressable>)}
+    </ScrollView>
+    <SearchLauncher onPress={() => router.push('/zoeken')} />
+    {collection.problem && <MoodText tone="danger" accessibilityRole="alert">{t(collection.problem === 'load' ? 'collection.loadError' : 'collection.saveError')}</MoodText>}
+    {!collection.loaded ? <ActivityIndicator color={colors.ink} /> : items.length ? <MusicGrid items={items} width={columnWidth} onOpen={(item) => setOpenId(item.id)} /> : <View style={styles.empty}>
+      <MoodText variant="title">{nl ? 'Ruimte voor je volgende favoriet.' : 'Room for your next favorite.'}</MoodText>
+      <MoodText tone="soft">{nl ? 'Zoek een nummer of ontdek iets nieuws bij Recommended.' : 'Search for a track or discover something new in Recommended.'}</MoodText>
+      <Pressable accessibilityRole="button" onPress={() => router.push('/recommended')} style={[styles.pill, styles.active]}><MoodText tone="inverse">Recommended ↗</MoodText></Pressable>
+    </View>}
+  </MoodPage>;
 }
-
-// Scroll position that puts a spot in the column just below the web tab bar or the status bar.
-function scrollTarget(columnY: number, pageTop: number, covered: number) {
-  return Math.max(0, pageTop + columnY - covered);
-}
-
-// As many tiles per row as fit (at least `minimum` wide each), sharing the leftover space.
-function tileSize(available: number, minimum: number) {
-  const columns = Math.max(2, Math.floor((available + TILE_GAP) / (minimum + TILE_GAP)));
-  return Math.max(40, Math.floor((available - TILE_GAP * (columns - 1)) / columns));
-}
-
-const styles = StyleSheet.create({
-  cards: {
-    gap: 22,
-  },
-  notice: {
-    padding: 14,
-    borderRadius: 20,
-    backgroundColor: colors.dangerSoft,
-  },
-  loader: {
-    marginTop: 40,
-  },
-});
+const styles = StyleSheet.create({ filters: { gap: 8 }, pill: { minHeight: 44, paddingHorizontal: 18, borderRadius: 24, backgroundColor: colors.glassStrong, alignItems: 'center', justifyContent: 'center' }, active: { backgroundColor: colors.ink }, empty: { gap: 18, paddingVertical: 24, alignItems: 'flex-start' } });

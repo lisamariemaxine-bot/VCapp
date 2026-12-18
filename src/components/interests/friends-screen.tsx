@@ -15,7 +15,7 @@ import { colors, font, radius, shadow } from '@/constants/moodboard';
 import { profileOf, useAccount } from '@/hooks/use-account';
 import { useLanguage } from '@/hooks/use-language';
 
-import { Accent, MoodPage, PageHeader, usePageLayout } from './mood-page';
+import { MoodPage, PageHeader, usePageLayout } from './mood-page';
 import { MoodText } from './mood-text';
 import { openPerson, PersonCard, PersonRow } from './people';
 import { PostCard } from './post-card';
@@ -61,13 +61,8 @@ export function FriendsScreen() {
     <MoodPage>
       <PageHeader
         eyebrow={t('friends.eyebrow')}
-        title={
-          <>
-            {t('friends.titleStart')}{'\n'}
-            <Accent>{t('friends.titleAccent')}</Accent>
-            {'\n'}{t('friends.titleEnd')}
-          </>
-        }
+        title="on repeat."
+        intro={t('friends.feed')}
       />
 
       <View style={styles.searchField}>

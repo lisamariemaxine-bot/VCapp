@@ -8,7 +8,7 @@ export type AvatarInterests = readonly (Pick<Interest, 'category'> & Partial<Pic
 /** Each musical mood contributes only its dominant color, never its entire gradient. */
 export function avatarPalette(items: AvatarInterests) {
   const groups = new Map<string, { key: string; color: string; count: number }>();
-  const source: AvatarInterests = items.length ? items : [{ category: 'muziek' }, { category: 'boeken' }, { category: 'films' }];
+  const source: AvatarInterests = items.length ? items : [{ category: 'muziek', musicMood: 'love' }, { category: 'muziek', musicMood: 'dreamy' }, { category: 'muziek', musicMood: 'calm' }];
   for (const item of source) {
     const mood = musicMoodOf(item);
     const key = item.category === 'muziek' ? `muziek:${mood}` : item.category;

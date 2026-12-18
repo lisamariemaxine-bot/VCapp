@@ -67,7 +67,7 @@ export function ColorStory({ items, disabled, onUse, onBack, onStepChange }: {
         </MoodText>
         <MoodText variant="small" tone="soft" style={styles.center}>
           {empty
-            ? (nl ? 'Dit is een startpalet. Voeg muziek, boeken en films toe en ontdek welke kleuren jouw interesses meebrengen.' : 'This is a starter palette. Add music, books and films to discover the colors of your interests.')
+            ? (nl ? 'Dit is een startpalet. Voeg je favoriete muziek toe en ontdek welke kleuren jouw interesses meebrengen.' : 'This is a starter palette. Add your favorite music to discover the colors of your interests.')
             : complete
               ? (nl ? 'Alle kleuren van je collectie komen samen. Je palet groeit mee wanneer je interesses veranderen.' : 'Every color in your collection comes together. Your palette grows as your interests change.')
               : mood

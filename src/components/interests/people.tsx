@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'flex-end',
     paddingHorizontal: 12,
-    backgroundColor: 'rgba(228, 228, 225, 0.78)',
+    backgroundColor: 'rgba(0,0,0,0.78)',
   },
   backdropCentered: {
     justifyContent: 'center',

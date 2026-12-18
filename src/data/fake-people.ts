@@ -49,7 +49,7 @@ function post(
   return { id: `${personId}:${category}-${slug}`, category, title, name, rating, comment, postedAt: ago(hoursAgo), replies };
 }
 
-export const FAKE_PEOPLE: Person[] = [
+const DEMO_PEOPLE: Person[] = [
   {
     id: 'fake-noor',
     avatarInterests: [{ category: 'muziek', musicMood: 'love' }, { category: 'muziek', musicMood: 'energy' }],
@@ -180,6 +180,20 @@ export const FAKE_PEOPLE: Person[] = [
     ],
   },
 ];
+
+// Demo profiles are music-only; keep their original IDs for existing follows and replies.
+const DEMO_TRACKS = [
+  ['Bags', 'Clairo'], ['Nude', 'Radiohead'], ['Sunset', 'Caroline Polachek'], ['Nights', 'Frank Ocean'],
+  ['Moon Song', 'Phoebe Bridgers'], ['Everything In Its Right Place', 'Radiohead'], ['Pink + White', 'Frank Ocean'], ['Dreams', 'Fleetwood Mac'],
+];
+export const FAKE_PEOPLE: Person[] = DEMO_PEOPLE.map((person, index) => {
+  const music = person.posts.filter((item) => item.category === 'muziek');
+  const [title, artist] = DEMO_TRACKS[index];
+  return { ...person,
+    bio: { nl: `${artist} op repeat. Altijd op zoek naar nieuwe muziek.`, en: `${artist} on repeat. Always looking for new music.` },
+    posts: music.length ? music : [{ ...post(person.id, 'muziek', title, artist, 5, 'Dit nummer blijft op repeat staan.', 4 + index), musicMood: index % 2 ? 'dreamy' : 'calm' }],
+  };
+});
 
 export function findPerson(id: string) {
   return FAKE_PEOPLE.find((person) => person.id === id);

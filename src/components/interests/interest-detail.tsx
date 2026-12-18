@@ -49,7 +49,6 @@ export function InterestDetail({ item, onClose, onRemove }: Props) {
               title={shown.title}
               artwork={shown.artwork}
               width={info.shape === 'circle' ? 176 : 144}
-              glow
               style={styles.cover}
             />
             <View style={styles.pill}>
@@ -101,7 +100,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'flex-end',
     paddingHorizontal: 12,
-    backgroundColor: 'rgba(228, 228, 225, 0.78)',
+    backgroundColor: 'rgba(0,0,0,0.78)',
   },
   backdropCentered: {
     justifyContent: 'center',

@@ -39,7 +39,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     borderRadius: radius.pill,
-    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    backgroundColor: colors.glassStrong,
     boxShadow: '0px 8px 18px -10px rgba(17, 17, 17, 0.4)',
   },
   round: {

@@ -65,7 +65,7 @@ type Words = {
 
 const WORDS: Record<Language, Words> = {
   nl: {
-    empty: 'nog een mysterie. Voeg muziek, boeken of films toe.',
+    empty: 'nog een mysterie. Voeg je favoriete muziek toe.',
     allRounder: 'een allesverslinder van muziek, boeken en films',
     main: {
       muziek: 'een muziekliefhebber',
@@ -87,7 +87,7 @@ const WORDS: Record<Language, Words> = {
     explainer: 'en altijd uitlegt waarom',
   },
   en: {
-    empty: 'still a mystery. Add some music, books or films.',
+    empty: 'still a mystery. Add your favorite music.',
     allRounder: 'an all-rounder of music, books and films',
     main: {
       muziek: 'a music lover',

@@ -1,14 +1,4 @@
-/**
- * Design tokens from the moodboard:
- * - Helvetica in light, regular and bold, with oblique (italic) accents
- * - lowercase labels, lots of white space
- * - soft light-grey surfaces with frosted white "glass" cards and pills
- * - large corner radii and very soft shadows
- * - soft ambient color clouds and vivid, randomized solid accent colors
- *
- * Gradients use the CSS `backgroundImage` syntax. React Native 0.88 draws them on
- * iOS and Android, and react-native-web passes them straight to the browser.
- */
+/** Shared visual language: monochrome surfaces, oversized type and colorful artwork. */
 import { Platform } from 'react-native';
 
 import type { Category } from './categories';
@@ -21,37 +11,27 @@ export const font = Platform.select({
 });
 
 export const colors = {
-  paper: '#EFEFED', // page background
-  ink: '#111111', // main text and active pills
-  inkSoft: '#66666B', // secondary text (readable on paper and glass)
-  inkHint: '#7C7C82', // placeholders
-  glass: 'rgba(255, 255, 255, 0.58)', // frosted cards
-  glassStrong: 'rgba(255, 255, 255, 0.9)', // search field, sheets
-  glassEdge: 'rgba(255, 255, 255, 0.85)', // thin highlight border on glass
-  sheet: '#FCFCFB', // solid white for windows on top of busy content
-  line: 'rgba(17, 17, 17, 0.08)', // hairlines
-  danger: '#C8363B',
-  dangerSoft: 'rgba(200, 54, 59, 0.09)',
+  paper: '#080808',
+  ink: '#FAFAF8',
+  inkSoft: '#AAA9AE',
+  inkHint: '#929197',
+  glass: '#171719',
+  glassStrong: '#242427',
+  glassEdge: 'rgba(255,255,255,0.12)',
+  sheet: '#111113',
+  line: 'rgba(255,255,255,0.14)',
+  danger: '#FF8C9C',
+  dangerSoft: '#351C23',
 };
 
-export const radius = {
-  card: 32,
-  pill: 999,
-};
-
+export const radius = { card: 32, pill: 999 };
 export const shadow = {
-  soft: '0px 18px 40px -22px rgba(17, 17, 17, 0.22)',
-  lifted: '0px 30px 70px -30px rgba(17, 17, 17, 0.35)',
+  soft: '0px 12px 30px -14px rgba(0,0,0,0.5)',
+  lifted: '0px 24px 70px -20px rgba(0,0,0,0.7)',
 };
 
-// Soft colour clouds behind the whole screen (peach top right, lilac left, blue bottom).
-// Stronger than the moodboard's faint wash: deeper colours, bigger clouds, and a middle stop
-// so each colour holds longer before it fades out.
-export const aura = [
-  'radial-gradient(ellipse 90% 55% at 100% 0%, #FF9A6EE6 0%, #FF9A6E80 45%, #FF9A6E00 100%)',
-  'radial-gradient(ellipse 75% 50% at 0% 34%, #B79CFFCC 0%, #B79CFF66 45%, #B79CFF00 100%)',
-  'radial-gradient(ellipse 90% 55% at 90% 100%, #7FBDFFCC 0%, #7FBDFF66 45%, #7FBDFF00 100%)',
-].join(', ');
+// Color is carried by album artwork and avatars; page backgrounds stay neutral.
+export const aura = 'none';
 
 // The round "agent" orb from the moodboard, used as profile avatar.
 export const orb = {

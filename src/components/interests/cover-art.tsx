@@ -25,8 +25,8 @@ type Props = {
  */
 export function CoverArt({ category, title, artwork, width, glow = false, style }: Props) {
   const color = shelfStyles[category].color;
-  const round = categoryInfo(category).shape === 'circle';
-  const height = round ? width : Math.round(width * 1.5);
+  const round = category === 'muziek' ? false : categoryInfo(category).shape === 'circle';
+  const height = category === 'muziek' || round ? width : Math.round(width * 1.5);
   const borderRadius = round ? width / 2 : Math.max(3, Math.round(width * 0.12));
   const detailed = width >= 56; // tiny thumbnails skip the fine details
   const glowColor = category === 'muziek' ? '#F06A35' : color; // music glows in the sphere's orange

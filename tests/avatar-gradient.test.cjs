@@ -23,9 +23,10 @@ const { musicGradient, suggestMusicMood } = load('src/utils/music-gradient.ts');
 const music = (musicMood) => ({ category: 'muziek', musicMood });
 function near(a, b) { assert.ok(Math.abs(a - b) < 1e-10); }
 
-test('empty favorites still give a gradient with all three categories', () => {
+test('empty favorites give a starter palette with three musical moods', () => {
   const palette = avatarPalette([]);
   assert.equal(palette.length, 3);
+  assert.ok(palette.every(({ key }) => key.startsWith('muziek:')));
   palette.forEach(({ weight }) => near(weight, 1 / 3));
   assert.match(avatarGradient([]).backgroundImage, /radial-gradient/);
   assert.doesNotMatch(avatarGradient([]).backgroundImage, /linear-gradient/);
